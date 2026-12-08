@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartRoad | Log New Hazard</title>
+    
+    <!-- External Dependencies: Tailwind CSS, Google Fonts, & FontAwesome Icons -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            slate: '#0f172a',
+                            sky: '#38bdf8',
+                            blue: '#2563eb',
+                            hover: '#1d4ed8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script>
+        window.smartRoadMapReady = false;
+        window.initSmartRoadMap = function () {
+            window.smartRoadMapReady = true;
+            if (typeof window.initializeHazardPickerMap === 'function') {
+                window.initializeHazardPickerMap();
+            }
+        };
+    </script>
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCYCW0NkFXTP2cK-EKpoeVcMrJZuM9MIms&callback=initSmartRoadMap&v=weekly" async defer></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+    <!-- Reusable Top Navigation Bar -->
+    <header class="sticky top-0 w-full h-[70px] bg-brand-slate text-white flex items-center justify-between px-6 md:px-10 z-50 shadow-md">
+        <div class="brand flex items-center gap-3 text-xl md:text-22px font-bold text-brand-sky">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>SmartRoad Admin</span>
+        </div>
+        <nav class="flex gap-2">
+            <a href="index.html" class="text-slate-400 hover:text-white hover:bg-slate-800 px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all"><i class="fa-solid fa-chart-line"></i> <span class="hidden sm:inline">Dashboard</span></a>
+            <a href="add-hazard.html" class="bg-slate-800 text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all"><i class="fa-solid fa-circle-plus"></i> <span class="hidden sm:inline">Add Hazard</span></a>
+            <a href="members.html" class="text-slate-400 hover:text-white hover:bg-slate-800 px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all"><i class="fa-solid fa-users"></i> <span class="hidden sm:inline">Members</span></a>
+            <a href="settings.html" class="text-slate-400 hover:text-white hover:bg-slate-800 px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all"><i class="fa-solid fa-gears"></i> <span class="hidden sm:inline">Settings</span></a>
+            <a href="about.html" class="text-slate-400 hover:text-white hover:bg-slate-800 px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all"><i class="fa-solid fa-circle-info"></i> <span class="hidden sm:inline">About</span></a>
+        </nav>
+    </header>
+
+    <main class="flex-1 p-6 md:p-10 max-w-7xl w-full mx-auto">
+        <div class="workspace-header mb-8">
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900">Add New Road Hazard Report</h1>
+            <p class="text-slate-500 text-sm mt-1">Enter the hazard details, choose the correct location, and attach a clear photo before submitting the report.</p>
+        </div>
+
+        <form id="addHazardForm" onsubmit="submitNewHazard(event)">
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-8">
+                <section class="lg:col-span-2 bg-white p-6 md:p-8 rounded-xl border border-slate-200 shadow-sm">
+                    <h2 class="text-lg font-bold border-b border-slate-100 pb-4 mb-6 flex items-center gap-2 text-slate-800">
+                        <i class="fa-solid fa-clipboard-list text-brand-blue"></i> Report Details
+                    </h2>
+
+                    <div class="flex flex-col gap-5">
+                        <div class="flex flex-col gap-2">
+                            <label for="addReporter" class="text-xs font-semibold text-slate-700">Reporter Name</label>
+                            <input type="text" id="addReporter" placeholder="e.g. Ahmad Shah" required class="p-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none focus:border-brand-blue transition-colors">
+                        </div>
+
+                        <div class="flex flex-col gap-2">
+                            <label for="addType" class="text-xs font-semibold text-slate-700">Type of Road Hazard</label>
+                            <select id="addType" required class="p-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none cursor-pointer focus:border-brand-blue transition-colors">
+                                <option value="Pothole">Pothole</option>
+                                <option value="Flood">Flood</option>
+                                <option value="Accident">Accident</option>
+                                <option value="Fallen Tree">Fallen Tree</option>
+                                <option value="Damaged Road Sign">Damaged Road Sign</option>
+                                <option value="Broken Traffic Light">Broken Traffic Light</option>
+                            </select>
+                        </div>
+
+                        <div class="flex flex-col gap-2">
+                            <div class="flex items-center justify-between gap-3">
+                                <label for="addPriority" class="text-xs font-semibold text-slate-700">Priority Level</label>
+                                <span class="text-[10px] text-slate-400">Choose based on safety and traffic impact</span>
+                            </div>
+                            <select id="addPriority" required class="p-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none cursor-pointer focus:border-brand-blue transition-colors">
+                                <option value="Low">Low — Minor issue, low risk</option>
+                                <option value="Medium" selected>Medium — Needs attention</option>
+                                <option value="High">High — Serious traffic disruption</option>
+                                <option value="Critical">Critical — Immediate danger</option>
+                            </select>
+                        </div>
+
+                        <div class="flex flex-col gap-2">
+                            <label for="addDescription" class="text-xs font-semibold text-slate-700">Hazard Description</label>
+                            <textarea id="addDescription" rows="6" placeholder="Describe what happened, the road condition, affected lane, and any danger to road users..." required class="p-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none focus:border-brand-blue transition-colors leading-relaxed"></textarea>
+                            <p class="text-[11px] text-slate-400">Include useful details such as lane affected, traffic condition, or nearby landmarks.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="lg:col-span-3 bg-white p-6 md:p-8 rounded-xl border border-slate-200 shadow-sm">
+                    <h2 class="text-lg font-bold border-b border-slate-100 pb-4 mb-6 flex items-center gap-2 text-slate-800">
+                        <i class="fa-solid fa-location-dot text-brand-blue"></i> Hazard Location
+                    </h2>
+
+                    <div class="bg-blue-50 border border-blue-100 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+                        <div class="flex items-center gap-3">
+                            <div class="text-2xl text-brand-blue"><i class="fa-solid fa-location-crosshairs" id="compassIcon"></i></div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">Use Current Location</h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Use the device location, or click the map to select another place.</p>
+                            </div>
+                        </div>
+                        <button type="button" id="detectLocBtn" onclick="detectLocation()" class="bg-brand-blue hover:bg-brand-hover text-white text-xs font-bold px-4 py-2.5 rounded-lg shadow-sm transition-all whitespace-nowrap">
+                            <i class="fa-solid fa-location-arrow mr-1"></i> <span id="detectLocText">Use My Location</span>
+                        </button>
+                    </div>
+
+                    <div id="hazardPickerMap" class="w-full h-[330px] rounded-xl border border-slate-200 mb-5"></div>
+                    <p class="text-[11px] text-slate-500 mb-5"><i class="fa-solid fa-circle-info mr-1"></i> Click the map or drag the marker to place the hazard accurately.</p>
+
+                    <div id="geocodeBox" class="hidden mb-5 transition-all duration-300">
+                        <div class="flex flex-col gap-1 bg-slate-50 border border-slate-200 p-3 rounded-lg">
+                            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Selected Address</span>
+                            <div class="text-xs font-semibold text-slate-700 flex items-start gap-1.5"><i class="fa-solid fa-location-dot text-red-500 mt-0.5"></i> <span id="geocodeValue">Location address</span></div>
+                        </div>
+                    </div>
+
+                    <details class="group border border-slate-200 rounded-xl mb-6">
+                        <summary class="cursor-pointer list-none px-4 py-3 flex items-center justify-between text-sm font-semibold text-slate-700">
+                            <span><i class="fa-solid fa-map-pin text-brand-blue mr-2"></i>Location Coordinates</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-slate-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 px-4 pb-4">
+                            <div class="flex flex-col gap-2">
+                                <label for="addLatitude" class="text-xs font-semibold text-slate-700">Latitude</label>
+                                <input type="number" step="any" id="addLatitude" placeholder="e.g. 2.3115" required class="p-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none focus:border-brand-blue transition-colors">
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <label for="addLongitude" class="text-xs font-semibold text-slate-700">Longitude</label>
+                                <input type="number" step="any" id="addLongitude" placeholder="e.g. 102.3218" required class="p-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none focus:border-brand-blue transition-colors">
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="flex flex-col gap-2">
+                        <label class="text-xs font-semibold text-slate-700">Hazard Photo</label>
+                        <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-brand-blue rounded-xl p-6 text-center cursor-pointer bg-slate-50 hover:bg-slate-100/50 transition-all flex flex-col items-center justify-center gap-2 relative min-h-[160px]">
+                            <input type="file" id="imageUpload" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" required onchange="handleImageFile(this.files)">
+                            <div id="uploadPlaceholder" class="flex flex-col items-center gap-2">
+                                <i class="fa-solid fa-camera text-3xl text-slate-400"></i>
+                                <p class="text-xs font-semibold text-slate-600">Click to select a photo or drag it here</p>
+                                <p class="text-[10px] text-slate-400">Use a clear JPG or PNG image showing the hazard.</p>
+                            </div>
+                            <div id="uploadPreview" class="hidden w-full flex flex-col items-center gap-3">
+                                <img id="previewImage" src="#" alt="Selected hazard photo" class="max-h-40 rounded-lg object-cover border border-slate-200 shadow-sm">
+                                <button type="button" onclick="removeSelectedImage(event)" class="text-xs text-red-500 font-semibold hover:underline flex items-center gap-1.5"><i class="fa-solid fa-trash"></i> Remove Photo</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 mb-12">
+                <button type="reset" onclick="resetFormState()" class="px-6 py-3 rounded-lg text-sm font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors">Clear Form</button>
+                <button type="submit" id="submitBtn" class="px-6 py-3 rounded-lg text-sm font-semibold text-white bg-brand-blue hover:bg-brand-hover shadow-sm flex items-center justify-center gap-2 transition-all">
+                    <i class="fa-solid fa-paper-plane" id="submitIcon"></i> <span id="submitText">Submit Report</span>
+                </button>
+            </div>
+        </form>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCGpk7V9VhEROYY-O8Ggd4dO71GluBwvaA",
+            authDomain: "smartroad-system.firebaseapp.com",
+            projectId: "smartroad-system",
+            storageBucket: "smartroad-system.firebasestorage.app",
+            messagingSenderId: "924353097883",
+            appId: "1:924353097883:web:4ff818b5ce706576b9d63e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let hazardPickerMap = null;
+        let hazardPickerMarker = null;
+        let geocoder = null;
+
+        window.initializeHazardPickerMap = function () {
+            const mapElement = document.getElementById("hazardPickerMap");
+            if (!mapElement || hazardPickerMap || !window.google?.maps) return;
+
+            const initialPosition = {
+                lat: parseFloat(document.getElementById("addLatitude").value) || 2.3115,
+                lng: parseFloat(document.getElementById("addLongitude").value) || 102.3218
+            };
+
+            hazardPickerMap = new google.maps.Map(mapElement, {
+                center: initialPosition,
+                zoom: 13,
+                mapTypeControl: true,
+                streetViewControl: false,
+                fullscreenControl: true
+            });
+            geocoder = new google.maps.Geocoder();
+            setPickerMarker(initialPosition);
+
+            hazardPickerMap.addListener("click", (event) => {
+                const position = { lat: event.latLng.lat(), lng: event.latLng.lng() };
+                setPickerMarker(position);
+                updateCoordinateFields(position, true);
+            });
+        };
+
+        function setPickerMarker(position) {
+            if (!hazardPickerMarker) {
+                hazardPickerMarker = new google.maps.Marker({
+                    position,
+                    map: hazardPickerMap,
+                    draggable: true,
+                    title: "Hazard location"
+                });
+                hazardPickerMarker.addListener("dragend", () => {
+                    const pos = hazardPickerMarker.getPosition();
+                    updateCoordinateFields({ lat: pos.lat(), lng: pos.lng() }, true);
+                });
+            } else {
+                hazardPickerMarker.setPosition(position);
+            }
+        }
+
+        function updateCoordinateFields(position, reverseGeocode = false) {
+            document.getElementById("addLatitude").value = position.lat.toFixed(6);
+            document.getElementById("addLongitude").value = position.lng.toFixed(6);
+            hazardPickerMap?.panTo(position);
+            if (reverseGeocode && geocoder) {
+                geocoder.geocode({ location: position }, (results, status) => {
+                    const box = document.getElementById("geocodeBox");
+                    const value = document.getElementById("geocodeValue");
+                    if (status === "OK" && results[0]) {
+                        value.innerText = results[0].formatted_address;
+                        box.classList.remove("hidden");
+                    }
+                });
+            }
+        }
+
+        if (window.smartRoadMapReady) window.initializeHazardPickerMap();
+
+        // State holder for base64 compressed data url
+        window.uploadedImageBase64 = "";
+
+        // Drag & Drop visual state helpers
+        const dropZone = document.getElementById("dropZone");
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.classList.add('border-brand-blue', 'bg-blue-50/50');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.classList.remove('border-brand-blue', 'bg-blue-50/50');
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                document.getElementById("imageUpload").files = files;
+                window.handleImageFile(files);
+            }
+        }, false);
+
+        // Processes, resizes, and compresses selected device image
+        window.handleImageFile = function(files) {
+            if (!files || files.length === 0) return;
+            const file = files[0];
+
+            // Show accessing spinner inside dropzone
+            const placeholder = document.getElementById("uploadPlaceholder");
+            placeholder.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-3xl text-brand-blue"></i><p class="text-xs font-semibold text-slate-600">Preparing Photo...</p>`;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    const maxDimension = 800; // Optimal scaling boundary to fit within Firestore limit
+
+                    if (width > maxDimension || height > maxDimension) {
+                        if (width > height) {
+                            height = Math.round((height * maxDimension) / width);
+                            width = maxDimension;
+                        } else {
+                            width = Math.round((width * maxDimension) / height);
+                            height = maxDimension;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // High efficiency compressed Base64 data string (JPEG format at 70% quality factor)
+                    const base64String = canvas.toDataURL('image/jpeg', 0.7);
+                    
+                    window.uploadedImageBase64 = base64String;
+
+                    // Display Preview Panel
+                    document.getElementById("previewImage").src = base64String;
+                    placeholder.classList.add("hidden");
+                    document.getElementById("uploadPreview").classList.remove("hidden");
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.removeSelectedImage = function(e) {
+            if (e) e.preventDefault();
+            window.resetImageUploader();
+        };
+
+        window.resetImageUploader = function() {
+            window.uploadedImageBase64 = "";
+            document.getElementById("imageUpload").value = "";
+            document.getElementById("uploadPreview").classList.add("hidden");
+            
+            const placeholder = document.getElementById("uploadPlaceholder");
+            placeholder.innerHTML = `
+                <i class="fa-solid fa-camera text-3xl text-slate-400"></i>
+                <p class="text-xs font-semibold text-slate-600">Click to select a photo or drag it here</p>
+                <p class="text-[10px] text-slate-400">Use a clear JPG or PNG image showing the hazard.</p>
+            `;
+            placeholder.classList.remove("hidden");
+        };
+
+        window.resetFormState = function() {
+            window.resetImageUploader();
+            document.getElementById("geocodeBox").classList.add("hidden");
+            const compass = document.getElementById("compassIcon");
+            compass.className = "fa-solid fa-compass";
+        };
+
+        // Permission-based Geolocation Capture API
+        window.detectLocation = function() {
+            const btn = document.getElementById("detectLocBtn");
+            const btnText = document.getElementById("detectLocText");
+            const geocodeBox = document.getElementById("geocodeBox");
+            const geocodeValue = document.getElementById("geocodeValue");
+            const compass = document.getElementById("compassIcon");
+
+            if (navigator.geolocation) {
+                btnText.innerText = "Accessing GPS...";
+                btn.classList.add("animate-pulse");
+                compass.className = "fa-solid fa-compass fa-spin text-brand-blue";
+
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        document.getElementById("addLatitude").value = position.coords.latitude.toFixed(6);
+                        document.getElementById("addLongitude").value = position.coords.longitude.toFixed(6);
+                        btnText.innerText = "Location Selected";
+                        btn.classList.remove("animate-pulse");
+                        compass.className = "fa-solid fa-circle-check text-emerald-500";
+
+                        const detectedPosition = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+                        if (hazardPickerMap) {
+                            setPickerMarker(detectedPosition);
+                            hazardPickerMap.setZoom(16);
+                            updateCoordinateFields(detectedPosition, true);
+                        } else {
+                            geocodeValue.innerText = `${detectedPosition.lat.toFixed(6)}, ${detectedPosition.lng.toFixed(6)}`;
+                            geocodeBox.classList.remove("hidden");
+                        }
+
+                        setTimeout(() => {
+                            btnText.innerText = "Use My Location";
+                        }, 3000);
+                    },
+                    (error) => {
+                        console.error("GPS access blocked: ", error);
+                        btn.classList.remove("animate-pulse");
+                        compass.className = "fa-solid fa-circle-xmark text-red-500";
+                        btnText.innerText = "Access Denied";
+                        alert("Permission denied. Ensure your browser is allowed to access your device location.");
+                        setTimeout(() => {
+                            btnText.innerText = "Use My Location";
+                            compass.className = "fa-solid fa-compass";
+                        }, 3000);
+                    },
+                    { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                );
+            } else {
+                alert("Geolocation is not supported by this browser.");
+            }
+        };
+
+        // Firestore submission callback
+        window.submitNewHazard = async function(event) {
+            event.preventDefault();
+
+            if (!window.uploadedImageBase64) {
+                alert("Please attach a clear photo of the road hazard.");
+                return;
+            }
+
+            const btn = document.getElementById("submitBtn");
+            const icon = document.getElementById("submitIcon");
+            const text = document.getElementById("submitText");
+
+            // UI feedback processing transition
+            btn.disabled = true;
+            btn.classList.add("opacity-70", "cursor-not-allowed");
+            icon.className = "fa-solid fa-circle-notch fa-spin";
+            text.innerText = "Submitting Report...";
+            
+            const reporter = document.getElementById("addReporter").value;
+            const type = document.getElementById("addType").value;
+            const description = document.getElementById("addDescription").value;
+            const priority = document.getElementById("addPriority").value;
+            const latitude = parseFloat(document.getElementById("addLatitude").value);
+            const longitude = parseFloat(document.getElementById("addLongitude").value);
+            const now = new Date();
+
+            try {
+                await addDoc(collection(db, "reports"), {
+                    reportedBy: reporter,
+                    hazardType: type,
+                    description: description,
+                    priority: priority,
+                    latitude: latitude,
+                    longitude: longitude,
+                    imageUrl: window.uploadedImageBase64,
+                    status: "New",
+                    userAgent: "SmartRoad Web Portal (Admin Panel Manual Add)",
+                    submit: Timestamp.fromDate(now),
+                    date: now.toLocaleDateString('en-GB'),
+                    time: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+                });
+
+                // Redirect smoothly back to home Dashboard tab upon successful submission
+                window.location.href = "index.html";
+            } catch (err) {
+                console.error("Submission failed: ", err);
+                alert("Firestore transaction failed. Check database security rules.");
+                btn.disabled = false;
+                btn.classList.remove("opacity-70", "cursor-not-allowed");
+                icon.className = "fa-solid fa-paper-plane";
+                text.innerText = "Submit Report";
+            }
+        };
+    </script>
+</body>
+</html>

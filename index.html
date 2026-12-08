@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartRoad | Dashboard Control Desk</title>
+    
+    <!-- External Dependencies: Tailwind CSS, Google Fonts, & FontAwesome Icons -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind Configuration for Custom Color Tokens -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            slate: '#0f172a',
+                            sky: '#38bdf8',
+                            blue: '#2563eb',
+                            hover: '#1d4ed8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Status Color Badge Mappings */
+        .status-badge-New { background-color: #fef2f2; color: #ef4444; }
+        .status-badge-In-Progress { background-color: #fffbeb; color: #d97706; }
+        .status-badge-Resolved { background-color: #ecfdf5; color: #10b981; }
+
+        /* Custom Scrollbar for Details Modal */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    
+        .map-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 14px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+            font-size: 11px;
+            font-weight: 700;
+            color: #475569;
+        }
+        .map-legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 999px;
+            display: inline-block;
+        }
+        /* Compact Google Maps hazard popup */
+        .gm-style .gm-style-iw-c {
+            padding: 0 !important;
+            border-radius: 18px !important;
+            overflow: hidden !important;
+            max-height: none !important;
+            box-shadow: 0 16px 40px rgba(15, 23, 42, .18) !important;
+        }
+        .gm-style .gm-style-iw-d {
+            padding: 0 !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+            max-height: none !important;
+        }
+        .gm-style .gm-style-iw-ch,
+        .gm-style .gm-style-iw-chr,
+        .gm-style .gm-ui-hover-effect {
+            display: none !important;
+        }
+        .gm-style .gm-style-iw-t,
+        .gm-style .gm-style-iw-tc {
+            padding: 0 !important;
+        }
+        .gm-style .gm-style-iw-tc::after {
+            background: #ffffff !important;
+        }
+    </style>
+
+    <!-- Global safe-load wrapper to prevent race conditions with module-based script loads -->
+    <script>
+        window.gmapsLoaded = false;
+        window.initMap = function() {
+            window.gmapsLoaded = true;
+            if (typeof window.initMapReal === 'function') {
+                window.initMapReal();
+            }
+        };
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased">
+
+    <!-- Reusable Top Navigation Bar -->
+    <header class="sticky top-0 w-full h-[70px] bg-brand-slate text-white flex items-center justify-between px-6 md:px-10 z-50 shadow-md">
+        <div class="brand flex items-center gap-3 text-xl md:text-22px font-bold text-brand-sky">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>SmartRoad Admin</span>
+        </div>
+        <nav class="flex gap-2">
+            <a href="index.html" class="bg-slate-800 text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all"><i class="fa-solid fa-chart-line"></i> <span class="hidden sm:inline">Dashboard</span></a>
+            <a href="add-hazard.html" class="text-slate-400 hover:text-white hover:bg-slate-800 px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all"><i class="fa-solid fa-circle-plus"></i> <span class="hidden sm:inline">Add Hazard</span></a>
+            <a href="members.html" class="text-slate-400 hover:text-white hover:bg-slate-800 px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all"><i class="fa-solid fa-users"></i> <span class="hidden sm:inline">Members</span></a>
+            <a href="settings.html" class="text-slate-400 hover:text-white hover:bg-slate-800 px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all"><i class="fa-solid fa-gears"></i> <span class="hidden sm:inline">Settings</span></a>
+            <a href="about.html" class="text-slate-400 hover:text-white hover:bg-slate-800 px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all"><i class="fa-solid fa-circle-info"></i> <span class="hidden sm:inline">About</span></a>
+
+        </nav>
+    </header>
+
+    <main class="flex-1 p-6 md:p-10 max-w-7xl w-full mx-auto">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900">Control Console Dashboard</h1>
+            <p class="text-slate-500 text-sm mt-1">Real-Time Road Incident Validation, Spatial Mapping, & Complaint Management pipeline</p>
+        </div>
+
+        <!-- Metrics Cards Section -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8" id="metricCards">
+            <button type="button" data-card-filter="all" onclick="applyCardFilter('all')" class="metric-card bg-white p-6 rounded-xl border border-slate-200 flex justify-between items-center shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all text-left">
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Reports</h3>
+                    <p id="total-count" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 rounded-lg bg-blue-50 text-brand-blue flex items-center justify-center text-xl"><i class="fa-solid fa-database"></i></div>
+            </button>
+            <button type="button" data-card-filter="New" onclick="applyCardFilter('New')" class="metric-card bg-white p-6 rounded-xl border border-slate-200 flex justify-between items-center shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all text-left">
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">New / Open</h3>
+                    <p id="new-count" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 rounded-lg bg-red-50 text-red-500 flex items-center justify-center text-xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            </button>
+            <button type="button" data-card-filter="In Progress" onclick="applyCardFilter('In Progress')" class="metric-card bg-white p-6 rounded-xl border border-slate-200 flex justify-between items-center shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all text-left">
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">In Progress</h3>
+                    <p id="progress-count" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center text-xl"><i class="fa-solid fa-person-digging"></i></div>
+            </button>
+            <button type="button" data-card-filter="Resolved" onclick="applyCardFilter('Resolved')" class="metric-card bg-white p-6 rounded-xl border border-slate-200 flex justify-between items-center shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all text-left">
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Resolved History</h3>
+                    <p id="resolved-count" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center text-xl"><i class="fa-solid fa-circle-check"></i></div>
+            </button>
+        </div>
+
+        <!-- Google Maps Layout Frame -->
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-slate-900"><i class="fa-solid fa-map-location-dot text-brand-blue"></i> Geographic Density Mapping Distribution</h2>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-8">
+            <div id="map" class="w-full h-[400px] rounded-lg shadow-inner"></div>
+            <div class="mt-3 flex items-center justify-between gap-3 flex-wrap">
+                <div class="map-legend">
+                    <span class="inline-flex items-center gap-2"><span class="map-legend-dot bg-red-500"></span>New</span>
+                    <span class="inline-flex items-center gap-2"><span class="map-legend-dot bg-amber-500"></span>In Progress</span>
+                    <span class="inline-flex items-center gap-2"><span class="map-legend-dot bg-emerald-500"></span>Resolved</span>
+                </div>
+                <p class="text-xs text-slate-400"><i class="fa-solid fa-location-dot mr-1"></i>Click a hazard pin to view its summary.</p>
+            </div>
+        </div>
+
+        <!-- Filtering & Search Strip -->
+        <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+            <div>
+                <h2 class="text-lg font-semibold flex items-center gap-2 text-slate-900"><i class="fa-solid fa-list-check"></i> Incident Management</h2>
+                <p id="currentViewLabel" class="text-xs text-slate-500 mt-1">Showing active reports: New and In Progress</p>
+            </div>
+            <button type="button" onclick="showPriorityGuide()" class="text-xs font-semibold text-brand-blue hover:text-brand-hover flex items-center gap-1.5"><i class="fa-solid fa-circle-question"></i> How priority is calculated</button>
+        </div>
+        <div class="bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm flex flex-wrap gap-4 items-center justify-between mb-6">
+            <div class="relative flex-1 min-w-[280px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" id="searchBar" placeholder="Search report ID, reporter, hazard or description..." onkeyup="filterReports()" class="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-brand-blue transition-colors bg-slate-50 focus:bg-white">
+            </div>
+            
+            <div class="flex flex-wrap gap-3 items-center w-full lg:w-auto">
+                <select id="typeFilter" onchange="filterReports()" class="px-4 py-2.5 border border-slate-200 rounded-lg text-sm bg-white outline-none cursor-pointer focus:border-brand-blue transition-colors">
+                    <option value="">All Hazard Configurations</option>
+                    <option value="Pothole">Pothole</option>
+                    <option value="Flood">Flood</option>
+                    <option value="Accident">Accident</option>
+                    <option value="Fallen Tree">Fallen Tree</option>
+                    <option value="Damaged Road Sign">Damaged Road Sign</option>
+                    <option value="Broken Traffic Light">Broken Traffic Light</option>
+                </select>
+
+                <input type="date" id="dateFilter" onchange="filterReports()" class="px-4 py-2.5 border border-slate-200 rounded-lg text-sm text-slate-700 bg-white outline-none focus:border-brand-blue transition-colors">
+
+                <select id="statusFilter" onchange="filterReports()" class="px-4 py-2.5 border border-slate-200 rounded-lg text-sm bg-white outline-none cursor-pointer focus:border-brand-blue transition-colors">
+                    <option value="">Current card selection</option>
+                    <option value="New">New</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Incidents Data List Table -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mb-12">
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-left text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-400 font-semibold uppercase text-xs border-b border-slate-200">
+                            <th class="p-4">Report ID</th>
+                            <th class="p-4">User Profile</th>
+                            <th class="p-4">Hazard Specifics</th>
+                            <th class="p-4">Status Control</th>
+                            <th class="p-4">Priority</th>
+                            <th class="p-4">Coordinates</th>
+                            <th class="p-4">Timestamp</th>
+                            <th class="p-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-slate-100">
+                        <!-- Populated dynamically via FireStore Logic Stream -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- FLOATING TOAST BANNER -->
+    <div id="toastBanner" class="fixed bottom-6 right-6 bg-emerald-500 text-white px-6 py-4 rounded-lg font-semibold shadow-lg flex items-center gap-3 translate-y-[150px] transition-transform duration-300 z-[10000]">
+        <i class="fa-solid fa-circle-check"></i>
+        <span id="toastMessage">Action completed successfully!</span>
+    </div>
+
+    <!-- UX CONFIRMATION MODAL OVERLAY -->
+    <div id="confirmationModal" class="modal-overlay hidden opacity-0 pointer-events-none fixed inset-0 w-full h-full bg-slate-900/60 flex items-center justify-center z-[9999] transition-opacity duration-200">
+        <div class="modal-box bg-white p-7 rounded-xl w-full max-w-[440px] shadow-2xl scale-95 transition-transform duration-200">
+            <div id="modalHeader" class="flex items-center gap-3 mb-4 text-lg font-bold"></div>
+            <div id="modalBody" class="text-sm text-slate-500 mb-6 leading-relaxed"></div>
+            <div class="modal-footer flex justify-end gap-3">
+                <button class="px-4 py-2.5 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors" onclick="closeConfirmationModal()">Cancel</button>
+                <button id="modalConfirmBtn" class="px-4 py-2.5 rounded-lg text-sm font-semibold text-white transition-colors"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DEEP-DIVE DETAILS OVERLAY MODAL -->
+    <div id="detailsModal" class="modal-overlay hidden opacity-0 pointer-events-none fixed inset-0 w-full h-full bg-slate-900/60 flex items-center justify-center z-[9999] transition-opacity duration-200">
+        <div class="modal-box bg-white p-0 rounded-2xl w-full max-w-[700px] shadow-2xl scale-95 transition-all duration-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-slate-900 text-white px-8 py-5 flex items-center justify-between">
+                <div class="flex flex-col">
+                    <span id="detailsModalTitle" class="text-brand-sky font-bold text-lg flex items-center gap-2">Report Details</span>
+                    <span id="detailsModalSub" class="text-xs text-slate-400 mt-0.5">Real-time incident metadata validation profile</span>
+                </div>
+                <button onclick="closeDetailsModal()" class="text-slate-400 hover:text-white text-2xl transition-colors"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="p-8 overflow-y-auto custom-scroll flex-1 grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="flex flex-col gap-4">
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Reporter Profile</span>
+                        <div class="flex items-center gap-3">
+                            <div class="relative w-12 h-12 rounded-full overflow-hidden bg-slate-200 border-2 border-white shadow-sm shrink-0">
+                                <img id="detUserPhoto" src="" alt="Reporter profile" class="absolute inset-0 w-full h-full object-cover hidden" referrerpolicy="no-referrer">
+                                <div id="detUserInit" class="absolute inset-0 text-slate-600 font-bold text-sm flex items-center justify-center">U</div>
+                            </div>
+                            <div class="min-w-0">
+                                <div id="detUser" class="text-sm font-bold text-slate-800 truncate">---</div>
+                                <span id="detUserEmail" class="text-[11px] text-slate-400 font-medium truncate block">Registered Mobile App</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Incident Category</span>
+                        <div id="detType" class="text-sm font-bold text-slate-800 bg-blue-50/50 text-brand-blue border border-blue-100 px-3 py-2 rounded-lg inline-flex items-center gap-2">---</div>
+                    </div>
+                    
+                    <div>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Geographical GPS Location</span>
+                        <div class="flex items-center gap-2">
+                            <div id="detCoords" class="text-sm font-bold text-slate-800 font-mono">---</div>
+                            <button id="detLocateBtn" class="text-brand-blue hover:text-brand-hover text-xs font-semibold flex items-center gap-1 transition-colors" title="Locate on Dashboard Map">
+                                <i class="fa-solid fa-location-crosshairs"></i> Locate
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Submitted Timestamp</span>
+                        <div id="detTimestamp" class="text-sm font-medium text-slate-700">---</div>
+                    </div>
+
+               
+
+                    <div>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Last Updated</span>
+                        <div id="detUpdatedAt" class="text-sm font-medium text-slate-700">Not updated yet</div>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col gap-5">
+                    <div>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Evidence Photo Attachment</span>
+                        <a id="detImageLink" href="#" target="_blank" class="block group relative overflow-hidden rounded-xl border border-slate-200 shadow-sm bg-slate-100">
+                            <img id="detImage" src="https://via.placeholder.com/300x200" alt="Evidence" class="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300" />
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-semibold transition-opacity duration-200"><i class="fa-solid fa-magnifying-glass-plus mr-1.5"></i> View Full Image</div>
+                        </a>
+                    </div>
+                    
+                    <div>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">User Description</span>
+                        <div id="detDesc" class="text-xs text-slate-600 bg-slate-50 p-4 rounded-xl border border-slate-200 max-h-24 overflow-y-auto leading-relaxed custom-scroll">---</div>
+                    </div>
+
+                   
+                </div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-5 bg-slate-50 p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3 w-full sm:w-auto">
+                    <label for="detStatusSelect" class="text-xs text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">Review Status:</label>
+                    <select id="detStatusSelect" class="px-3 py-2.5 border border-slate-200 rounded-lg text-sm bg-white outline-none cursor-pointer focus:border-brand-blue w-full sm:w-48 shadow-sm">
+                        <option value="New">New</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                </div>
+                <div class="flex gap-2.5 w-full sm:w-auto justify-end">
+                    <button id="detSaveStatusBtn" class="px-5 py-2.5 rounded-lg text-xs font-bold bg-brand-blue hover:bg-brand-hover text-white transition-all flex items-center gap-1.5 shadow-md"><i class="fa-solid fa-clipboard-check"></i> Save Review</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT INCIDENT LOG MODAL OVERLAY -->
+    <div id="editHazardModal" class="modal-overlay hidden opacity-0 pointer-events-none fixed inset-0 w-full h-full bg-slate-900/60 flex items-center justify-center z-[9999] transition-opacity duration-200">
+        <div class="modal-box bg-white p-7 rounded-xl w-full max-w-[550px] shadow-2xl scale-95 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+                <span class="text-brand-blue font-bold text-lg"><i class="fa-solid fa-pen-to-square"></i> Edit Hazard Record</span>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 text-xl transition-colors"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <form id="editHazardForm" onsubmit="updateHazardRecord(event)" class="flex flex-col gap-4">
+                <input type="hidden" id="editReportId">
+                <div class="flex flex-col gap-1.5">
+                    <label for="editTypeInput" class="text-xs font-bold text-slate-700">Hazard Classification Type</label>
+                    <select id="editTypeInput" required class="p-2.5 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none focus:border-brand-blue">
+                        <option value="Pothole">Pothole</option>
+                        <option value="Flood">Flood</option>
+                        <option value="Accident">Accident</option>
+                        <option value="Fallen Tree">Fallen Tree</option>
+                        <option value="Damaged Road Sign">Damaged Road Sign</option>
+                        <option value="Broken Traffic Light">Broken Traffic Light</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="editLatitudeInput" class="text-xs font-bold text-slate-700">Latitude Coordinate</label>
+                        <input type="number" step="any" id="editLatitudeInput" required class="p-2.5 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none focus:border-brand-blue">
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="editLongitudeInput" class="text-xs font-bold text-slate-700">Longitude Coordinate</label>
+                        <input type="number" step="any" id="editLongitudeInput" required class="p-2.5 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none focus:border-brand-blue">
+                    </div>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label for="editDescriptionInput" class="text-xs font-bold text-slate-700">Description Summary Statement</label>
+                    <textarea id="editDescriptionInput" rows="3" required class="p-2.5 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none focus:border-brand-blue"></textarea>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label for="editImageUrlInput" class="text-xs font-bold text-slate-700">Evidence Image Resource URL</label>
+                    <input type="url" id="editImageUrlInput" required class="p-2.5 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none focus:border-brand-blue">
+                </div>
+                
+                <div class="modal-footer flex justify-end gap-3 border-t border-slate-100 pt-4 mt-2">
+                    <button type="button" class="px-4 py-2.5 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors" onclick="closeEditModal()">Cancel</button>
+                    <button type="submit" class="px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-brand-blue hover:bg-brand-hover shadow-sm">Save Modifications</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Google Maps Core SDK Setup -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCYCW0NkFXTP2cK-EKpoeVcMrJZuM9MIms&callback=initMap" async defer></script>
+
+    <!-- Firestore Streaming Operations Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, doc, getDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+  apiKey: "AIzaSyCGpk7V9VhEROYY-O8Ggd4dO71GluBwvaA",
+            authDomain: "smartroad-system.firebaseapp.com",
+            projectId: "smartroad-system",
+            storageBucket: "smartroad-system.firebasestorage.app",
+            messagingSenderId: "924353097883",
+            appId: "1:924353097883:web:4ff818b5ce706576b9d63e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        
+        let allReports = [];
+        let map;
+        let activeMarkers = {};
+        let openedInfoWindow = null;
+        let pendingAction = null;
+        let activeCardFilter = "active";
+
+        // Initialize Google Maps Component Engine Workspace
+        window.initMapReal = function() {
+            const latVal = parseFloat(localStorage.getItem('setMapCenterLat')) || 4.2105;
+            const lngVal = parseFloat(localStorage.getItem('setMapCenterLng')) || 101.9758;
+            const zoomVal = parseInt(localStorage.getItem('setMapZoom')) || 6;
+            
+            const startingCenter = { lat: latVal, lng: lngVal };
+            map = new google.maps.Map(document.getElementById("map"), {
+                zoom: zoomVal,
+                center: startingCenter,
+                gestureHandling: "greedy"
+            });
+
+            // Close the currently opened hazard summary when any empty map area is clicked.
+            map.addListener("click", () => {
+                if (openedInfoWindow) {
+                    openedInfoWindow.close();
+                    openedInfoWindow = null;
+                }
+            });
+            
+            if (allReports.length > 0) {
+                updateMapMarkers(allReports);
+            }
+        };
+
+        // If Google Maps API callback executed before this module script was loaded and resolved
+        if (window.gmapsLoaded) {
+            window.initMapReal();
+        }
+
+        // Plot dynamic markers across the map framework layout matching report properties
+        function statusTheme(status) {
+            const normalized = String(status || "New").trim().toLowerCase();
+            if (normalized === "resolved") {
+                return { color: "#10b981", pale: "#ecfdf5", text: "#047857", label: "Resolved" };
+            }
+            if (normalized === "in progress" || normalized === "under investigation") {
+                return { color: "#f59e0b", pale: "#fffbeb", text: "#b45309", label: "In Progress" };
+            }
+            return { color: "#ef4444", pale: "#fef2f2", text: "#b91c1c", label: "New" };
+        }
+
+        function hazardIconSvg(type) {
+            const normalized = String(type || "").toLowerCase();
+
+            if (normalized.includes("pothole")) {
+                return `
+                    <ellipse cx="28" cy="29" rx="10" ry="6" fill="#111827"/>
+                    <path d="M19 28l5-5 4 4 5-6 5 7" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+            }
+            if (normalized.includes("flood")) {
+                return `
+                    <path d="M18 23c3-2 6-2 9 0s6 2 9 0" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M18 29c3-2 6-2 9 0s6 2 9 0" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M18 35c3-2 6-2 9 0s6 2 9 0" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/>`;
+            }
+            if (normalized.includes("accident")) {
+                return `
+                    <path d="M18 32h20l-2.5-9H21z" fill="#ef4444" stroke="#111827" stroke-width="1.7" stroke-linejoin="round"/>
+                    <circle cx="23" cy="34" r="2.4" fill="#111827"/>
+                    <circle cx="33" cy="34" r="2.4" fill="#111827"/>
+                    <path d="M28 16v5M25 18.5h6" stroke="#facc15" stroke-width="2.2" stroke-linecap="round"/>`;
+            }
+            if (normalized.includes("fallen tree") || normalized.includes("tree")) {
+                return `
+                    <path d="M20 34l16-14" stroke="#92400e" stroke-width="4.5" stroke-linecap="round"/>
+                    <circle cx="20" cy="34" r="5.5" fill="#16a34a"/>
+                    <circle cx="28" cy="27" r="5.5" fill="#22c55e"/>
+                    <circle cx="36" cy="20" r="5.5" fill="#16a34a"/>`;
+            }
+            if (normalized.includes("traffic light") || normalized.includes("traffic")) {
+                return `
+                    <rect x="21" y="15" width="14" height="27" rx="3.5" fill="#111827"/>
+                    <circle cx="28" cy="22" r="3.3" fill="#ef4444"/>
+                    <circle cx="28" cy="29" r="3.3" fill="#facc15"/>
+                    <circle cx="28" cy="36" r="3.3" fill="#22c55e"/>`;
+            }
+            if (normalized.includes("road sign") || normalized.includes("sign")) {
+                return `
+                    <path d="M28 15l11 11-11 11-11-11z" fill="#facc15" stroke="#111827" stroke-width="2"/>
+                    <path d="M28 37v7" stroke="#111827" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M24.5 26h7" stroke="#111827" stroke-width="2.2" stroke-linecap="round"/>`;
+            }
+            if (normalized.includes("landslide")) {
+                return `
+                    <path d="M17 38l11-21 11 21z" fill="#a16207" stroke="#111827" stroke-width="1.8" stroke-linejoin="round"/>
+                    <circle cx="32" cy="25" r="2.3" fill="#f8fafc"/>
+                    <circle cx="26" cy="31" r="2.7" fill="#f8fafc"/>
+                    <circle cx="34" cy="34" r="2" fill="#f8fafc"/>`;
+            }
+            return `
+                <path d="M28 16 39 37H17Z" fill="#facc15" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M28 23v7" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/>
+                <circle cx="28" cy="34" r="1.7" fill="#111827"/>`;
+        }
+
+        function markerSvg(report) {
+            const theme = statusTheme(report.status);
+            const priority = getPriority(report).label;
+            const ring = priority === "CRITICAL" ? "#7f1d1d"
+                : priority === "HIGH" ? "#c2410c"
+                : priority === "MEDIUM" ? "#d97706"
+                : "#047857";
+            const hazardGraphic = hazardIconSvg(report.hazardType);
+
+            // Extra SVG padding prevents the pin, icon and shadow from being cropped.
+            const svg = `
+              <svg xmlns="http://www.w3.org/2000/svg" width="64" height="78" viewBox="0 0 64 78">
+                <defs>
+                  <filter id="s" x="-35%" y="-25%" width="170%" height="180%">
+                    <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#0f172a" flood-opacity=".30"/>
+                  </filter>
+                </defs>
+                <g filter="url(#s)" transform="translate(4 3)">
+                  <path d="M28 1C13.1 1 1 13.1 1 28c0 19.5 27 41 27 41s27-21.5 27-41C55 13.1 42.9 1 28 1Z"
+                    fill="${theme.color}" stroke="#ffffff" stroke-width="3.5"/>
+                  <circle cx="28" cy="28" r="16" fill="#ffffff" stroke="${ring}" stroke-width="3"/>
+                  ${hazardGraphic}
+                </g>
+              </svg>`;
+            return {
+                url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+                scaledSize: new google.maps.Size(48, 59),
+                anchor: new google.maps.Point(24, 56)
+            };
+        }
+
+        function safeMapText(value) {
+            return String(value ?? "").replace(/[&<>'"]/g, character => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;"
+            })[character]);
+        }
+
+        function updateMapMarkers(dataList) {
+            if (openedInfoWindow) {
+                openedInfoWindow.close();
+                openedInfoWindow = null;
+            }
+
+            Object.values(activeMarkers).forEach(item => item.marker.setMap(null));
+            activeMarkers = {};
+
+            if (!map || !dataList.length) return;
+
+            const bounds = new google.maps.LatLngBounds();
+            let validPointsCount = 0;
+
+            dataList.forEach(report => {
+                const lat = Number(report.latitude);
+                const lng = Number(report.longitude);
+                if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+                const theme = statusTheme(report.status);
+                const priority = getPriority(report);
+                const reportId = safeMapText((report.id || "").substring(0, 8).toUpperCase());
+                const hazardType = safeMapText(report.hazardType || "Road Hazard");
+                const reporter = safeMapText(report.reportedBy || "Anonymous User");
+                const description = safeMapText(report.description || "No description provided.");
+                const status = safeMapText(theme.label);
+                const pin = markerSvg(report);
+
+                const marker = new google.maps.Marker({
+                    position: { lat, lng },
+                    map,
+                    title: `${report.hazardType || "Road Hazard"} — ${theme.label}`,
+                    icon: pin,
+                    optimized: false,
+                    zIndex: priority.label === "CRITICAL" ? 500
+                        : priority.label === "HIGH" ? 400
+                        : priority.label === "MEDIUM" ? 300
+                        : 200
+                });
+
+                const infoWindow = new google.maps.InfoWindow({
+                    disableAutoPan: false,
+                    content: `
+                        <div style="width:270px;font-family:Inter,Arial,sans-serif;color:#0f172a;overflow:hidden;background:#fff;">
+                            <div style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;padding:12px 14px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                                    <div style="min-width:0;">
+                                        <div style="font-size:10px;font-weight:800;letter-spacing:.13em;color:#93c5fd;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                            Report #${reportId}
+                                        </div>
+                                        <div style="margin-top:3px;font-size:16px;line-height:1.2;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                            ${hazardType}
+                                        </div>
+                                    </div>
+                                    <div style="width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:rgba(255,255,255,.16);">
+                                        <img src="${pin.url}" alt="" style="width:31px;height:38px;object-fit:contain;display:block;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="padding:10px 14px 9px;">
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px;">
+                                    <span style="background:${theme.pale};color:${theme.text};padding:4px 9px;border-radius:999px;font-size:10px;line-height:1.2;font-weight:800;">${status}</span>
+                                    <span style="background:#f8fafc;border:1px solid #e2e8f0;color:#475569;padding:4px 9px;border-radius:999px;font-size:10px;line-height:1.2;font-weight:800;">${priority.label}</span>
+                                </div>
+
+                                <p style="margin:0;color:#475569;font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${description}</p>
+
+                                <div style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                                    <span style="min-width:0;font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                        Reported by <strong style="color:#334155;">${reporter}</strong>
+                                    </span>
+                                    <button type="button" onclick="openDetailsModal('${report.id}')"
+                                        style="flex:0 0 auto;border:0;background:#2563eb;color:#fff;padding:7px 11px;border-radius:8px;font-size:10px;line-height:1;font-weight:800;cursor:pointer;">
+                                        Review
+                                    </button>
+                                </div>
+                            </div>
+                        </div>`
+                });
+
+                marker.addListener("click", event => {
+                    if (event?.domEvent) {
+                        event.domEvent.stopPropagation();
+                    }
+                    if (openedInfoWindow) openedInfoWindow.close();
+                    openedInfoWindow = infoWindow;
+                    infoWindow.open({ map, anchor: marker, shouldFocus: false });
+                });
+
+                infoWindow.addListener("closeclick", () => {
+                    if (openedInfoWindow === infoWindow) openedInfoWindow = null;
+                });
+
+                activeMarkers[report.id] = { marker, infoWindow, lat, lng };
+                bounds.extend({ lat, lng });
+                validPointsCount++;
+            });
+
+            if (validPointsCount === 1) {
+                map.setCenter(bounds.getCenter());
+                map.setZoom(16);
+            } else if (validPointsCount > 1) {
+                map.fitBounds(bounds, 70);
+                google.maps.event.addListenerOnce(map, "idle", () => {
+                    if (map.getZoom() > 15) map.setZoom(15);
+                });
+            }
+        }
+
+        // Active Firestore Stream Framework Engine for Hazards
+        onSnapshot(collection(db, "reports"), (snapshot) => {
+            allReports = [];
+            let total = 0, countNew = 0, countProgress = 0, countDone = 0;
+
+            snapshot.forEach((doc) => {
+                let data = doc.data();
+                data.id = doc.id;
+                allReports.push(data);
+
+                total++;
+                if (data.status === "New") countNew++;
+                else if (data.status === "In Progress" || data.status === "Under Investigation") countProgress++;
+                else if (data.status === "Resolved") countDone++;
+            });
+
+            document.getElementById('total-count').innerText = total;
+            document.getElementById('new-count').innerText = countNew;
+            document.getElementById('progress-count').innerText = countProgress;
+            document.getElementById('resolved-count').innerText = countDone;
+
+            window.filterReports(); 
+        });
+
+        function getPriority(report) {
+            const explicit = String(report.priority || report.severity || '').trim().toUpperCase();
+            const styles = {
+                CRITICAL: "bg-red-100 text-red-700 font-extrabold",
+                HIGH: "bg-orange-100 text-orange-700 font-bold",
+                MEDIUM: "bg-amber-100 text-amber-700 font-bold",
+                LOW: "bg-emerald-100 text-emerald-700 font-bold"
+            };
+            if (styles[explicit]) return { label: explicit, className: styles[explicit] };
+
+            const type = String(report.hazardType || '').toLowerCase();
+            if (["accident", "flood", "broken traffic light"].includes(type)) return { label: "CRITICAL", className: styles.CRITICAL };
+            if (["fallen tree"].includes(type)) return { label: "HIGH", className: styles.HIGH };
+            if (["pothole", "damaged road sign"].includes(type)) return { label: "MEDIUM", className: styles.MEDIUM };
+            return { label: "LOW", className: styles.LOW };
+        }
+
+        window.showPriorityGuide = function() {
+            openConfirmation({
+                icon: "fa-layer-group", iconClass: "text-brand-blue", title: "Priority Calculation",
+                message: "Priority first uses the priority or severity value stored in Firebase. When no value exists, SmartRoad assigns: Critical for Accident, Flood, or Broken Traffic Light; High for Fallen Tree; Medium for Pothole or Damaged Road Sign; and Low for other types.",
+                confirmText: "Understood", confirmClass: "bg-brand-blue hover:bg-brand-hover", onConfirm: async () => {}
+            });
+        };
+
+        // HTML tables generator
+        function renderTable(dataList) {
+            const tbody = document.getElementById("table-body");
+            tbody.innerHTML = "";
+
+            if (dataList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center text-slate-400 py-10 font-medium">No operational hazard notifications matched target filter parameters.</td></tr>`;
+                return;
+            }
+
+            dataList.forEach(report => {
+                let currentStatus = report.status;
+                if (currentStatus === "Under Investigation") currentStatus = "In Progress"; 
+
+                let themeClass = "new-state";
+                if (currentStatus === "In Progress") themeClass = "progress-state";
+                if (currentStatus === "Resolved") themeClass = "resolved-state";
+
+                const priority = getPriority(report);
+                const priorityText = priority.label;
+                const priorityClass = priority.className;
+
+                let displayDate = "---", displayTime = "";
+                if (report.submit && typeof report.submit.toDate === 'function') {
+                    const jsDate = report.submit.toDate(); 
+                    displayDate = jsDate.toLocaleDateString('en-GB'); 
+                    displayTime = jsDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+                } else if (report.date) {
+                    displayDate = report.date;
+                    displayTime = report.time || "";
+                }
+
+                let row = `<tr class="hover:bg-slate-50 transition-colors">
+                    <td class="p-4">
+                        <a href="#" class="report-id-link inline-flex items-center gap-1.5 text-brand-blue font-bold hover:underline" title="Open full report, evidence and status" onclick="openDetailsModal('${report.id}'); event.preventDefault();">
+                            #${report.id.substring(0,6)} <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                        </a>
+                    </td>
+                    <td class="p-4">
+                        <span class="user-name text-slate-800 font-semibold block">${report.reportedBy || 'Anonymous'}</span>
+                        <span class="agent-info text-slate-400 text-xs block mt-0.5">${report.userAgent || 'App Platform Client'}</span>
+                    </td>
+                    <td class="p-4">
+                        <span class="font-bold text-slate-800 block">${report.hazardType}</span>
+                        <span class="text-slate-400 text-xs block max-w-xs truncate">${report.description || 'No description summary.'}</span>
+                    </td>
+                    <td class="p-4">
+                        <select title="Change Status Option" class="status-select px-3 py-1.5 rounded-full text-xs font-semibold outline-none cursor-pointer select-none bg-slate-100 border-none ${themeClass}" onchange="promptStatusChange('${report.id}', this.value, '${currentStatus}', this)">
+                            <option value="New" ${currentStatus==='New'?'selected':''}>New</option>
+                            <option value="In Progress" ${currentStatus==='In Progress'?'selected':''}>In Progress</option>
+                            <option value="Resolved" ${currentStatus==='Resolved'?'selected':''}>Resolved</option>
+                        </select>
+                    </td>
+                    <td class="p-4">
+                        <span class="px-2.5 py-1 rounded text-[11px] font-semibold tracking-wider ${priorityClass}">${priorityText}</span>
+                    </td>
+                    <td class="p-4 text-slate-600 font-mono text-xs">
+                        <button onclick="focusOnMap('${report.id}'); event.preventDefault();" class="hover:text-brand-blue text-left transition-colors flex items-center gap-1" title="Pan to map marker">
+                            <i class="fa-solid fa-crosshairs text-slate-400"></i> ${parseFloat(report.latitude || 0).toFixed(4)}, ${parseFloat(report.longitude || 0).toFixed(4)}
+                        </button>
+                    </td>
+                    <td class="p-4 text-slate-700 text-xs font-medium">${displayDate}<br><span class="text-slate-400 font-normal block mt-0.5">${displayTime}</span></td>
+                    <td class="p-4 text-right">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button class="btn-delete text-red-500 hover:bg-red-50 p-2 rounded-lg text-sm transition-colors" onclick="promptDeleteReport('${report.id}')" title="Permanently Erase Log Entry"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // Show elegant custom success notifications banner
+        function showToast(message, isError = false) {
+            const toast = document.getElementById("toastBanner");
+            document.getElementById("toastMessage").innerText = message;
+            toast.classList.toggle("bg-red-500", isError);
+            toast.classList.toggle("bg-emerald-500", !isError);
+            toast.classList.remove("translate-y-[150px]");
+            toast.classList.add("translate-y-0");
+            setTimeout(() => {
+                toast.classList.remove("translate-y-0");
+                toast.classList.add("translate-y-[150px]");
+            }, 3000);
+        }
+
+        // Pans map view and focuses on the selected hazard marker pin
+        window.focusOnMap = function(id) {
+            if (activeMarkers[id] && map) {
+                const target = activeMarkers[id];
+                map.setCenter({ lat: target.lat, lng: target.lng });
+                map.setZoom(16);
+                if (openedInfoWindow) openedInfoWindow.close();
+                openedInfoWindow = target.infoWindow;
+                target.infoWindow.open({ map, anchor: target.marker });
+                
+                document.getElementById("map").scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        };
+
+        function getProfilePhotoValue(user) {
+            if (!user) return "";
+            const keys = [
+                "photoURL", "photoUrl", "profilePhoto", "profilePhotoUrl",
+                "profilePicture", "profilePictureUrl", "profileImage", "profileImageUrl",
+                "avatar", "avatarUrl", "picture", "imageUrl",
+                "photoBase64", "profilePhotoBase64", "profileImageBase64"
+            ];
+            for (const key of keys) {
+                const value = user[key];
+                if (value !== undefined && value !== null && String(value).trim()) {
+                    const raw = String(value).trim();
+                    if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
+                    if (/^[A-Za-z0-9+/=\s]+$/.test(raw) && raw.length > 100) {
+                        return `data:image/jpeg;base64,${raw.replace(/\s/g, "")}`;
+                    }
+                    return raw;
+                }
+            }
+            return "";
+        }
+
+        async function renderReporterProfile(report) {
+            const nameElement = document.getElementById("detUser");
+            const emailElement = document.getElementById("detUserEmail");
+            const photoElement = document.getElementById("detUserPhoto");
+            const fallbackElement = document.getElementById("detUserInit");
+
+            const fallbackName = report.reportedBy || "Anonymous User";
+            nameElement.innerText = fallbackName;
+            emailElement.innerText = "Registered Mobile App";
+            fallbackElement.innerText = fallbackName.trim().charAt(0).toUpperCase() || "U";
+            fallbackElement.classList.remove("hidden");
+            photoElement.classList.add("hidden");
+            photoElement.removeAttribute("src");
+
+            const userId = String(report.userId || report.uid || report.userUid || "").trim();
+            if (!userId) return;
+
+            try {
+                const userSnapshot = await getDoc(doc(db, "users", userId));
+                if (!userSnapshot.exists()) return;
+
+                const user = userSnapshot.data();
+                const profileName = user.displayName || user.name || user.fullName || user.realName || fallbackName;
+                const profileEmail = user.email || user.emailAddress || user.userEmail || "Registered Mobile App";
+                const photoUrl = getProfilePhotoValue(user);
+
+                nameElement.innerText = profileName;
+                emailElement.innerText = profileEmail;
+                fallbackElement.innerText = String(profileName).trim().charAt(0).toUpperCase() || "U";
+
+                if (!photoUrl) return;
+
+                photoElement.onload = () => {
+                    photoElement.classList.remove("hidden");
+                    fallbackElement.classList.add("hidden");
+                };
+                photoElement.onerror = () => {
+                    photoElement.classList.add("hidden");
+                    fallbackElement.classList.remove("hidden");
+                };
+                photoElement.src = photoUrl;
+            } catch (error) {
+                console.warn("Unable to load reporter profile:", error);
+            }
+        }
+
+        // Deep-Dive Modal Details Controller Mappings
+        window.openDetailsModal = async function(id) {
+            const report = allReports.find(r => r.id === id);
+            if (!report) return;
+
+            let formattedTime = "---";
+            if (report.submit && typeof report.submit.toDate === 'function') {
+                const jsDate = report.submit.toDate();
+                formattedTime = `${jsDate.toLocaleDateString('en-GB')} ${jsDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
+            } else if (report.date) {
+                formattedTime = `${report.date} ${report.time || ''}`;
+            }
+
+            document.getElementById("detailsModalTitle").innerHTML = `<i class="fa-solid fa-circle-info text-brand-sky"></i> Statement Log #${report.id.substring(0,6)}`;
+            await renderReporterProfile(report);
+
+            document.getElementById("detType").innerText = report.hazardType || "Unclassified Incident";
+            const coordinateText = report.coordinates ||
+                `${parseFloat(report.latitude || 0).toFixed(6)}, ${parseFloat(report.longitude || 0).toFixed(6)}`;
+            document.getElementById("detCoords").innerText = coordinateText;
+            document.getElementById("detTimestamp").innerText = formattedTime;
+            const detUserId = document.getElementById("detUserId");
+            if (detUserId) detUserId.innerText = report.userId || "Not available";
+
+            let updatedText = "Not updated yet";
+            if (report.updatedAt && typeof report.updatedAt.toDate === "function") {
+                const updatedDate = report.updatedAt.toDate();
+                updatedText = `${updatedDate.toLocaleDateString("en-GB")} ${updatedDate.toLocaleTimeString("en-US", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false
+                })}`;
+            }
+            document.getElementById("detUpdatedAt").innerText = updatedText;
+            const detAdminNote = document.getElementById("detAdminNote");
+            const adminNoteCount = document.getElementById("adminNoteCount");
+            if (detAdminNote) detAdminNote.value = report.adminNote || "";
+            if (adminNoteCount) adminNoteCount.innerText = `${(report.adminNote || "").length}/500`;
+            document.getElementById("detDesc").innerText = report.description || "No supplemental details summary statement filed.";
+            
+            const imgElement = document.getElementById("detImage");
+            const imgLink = document.getElementById("detImageLink");
+            imgElement.src = report.imageUrl || "https://via.placeholder.com/150";
+            imgLink.href = report.imageUrl || "#";
+
+            const statusSelect = document.getElementById("detStatusSelect");
+            statusSelect.value = report.status;
+
+            document.getElementById("detLocateBtn").onclick = function() {
+                closeDetailsModal();
+                focusOnMap(report.id);
+            };
+
+            document.getElementById("detSaveStatusBtn").onclick = function() {
+                const newStatus = statusSelect.value;
+                const adminNoteField = document.getElementById("detAdminNote");
+                const adminNote = adminNoteField ? adminNoteField.value.trim() : (report.adminNote || "");
+                const statusChanged = newStatus !== (report.status || "New");
+                const noteChanged = adminNote !== (report.adminNote || "");
+
+                if (!statusChanged && !noteChanged) {
+                    showToast("No review changes were made.", true);
+                    return;
+                }
+
+                closeDetailsModal();
+                openConfirmation({
+                    icon: "fa-clipboard-check",
+                    iconClass: "text-brand-blue",
+                    title: "Confirm Report Review",
+                    message: `Save the administrator review for report #${report.id.substring(0,6)}? The status and note will be visible to the mobile application after it reloads the report.`,
+                    confirmText: "Save Review",
+                    confirmClass: "bg-brand-blue hover:bg-brand-hover",
+                    onConfirm: async () => {
+                        await updateDoc(doc(db, "reports", report.id), {
+                            status: newStatus,
+                            adminNote,
+                            updatedAt: serverTimestamp()
+                        });
+                        showToast("Report review saved successfully.");
+                    }
+                });
+            };
+
+            const modal = document.getElementById("detailsModal");
+            modal.classList.remove("hidden", "opacity-0", "pointer-events-none");
+            modal.classList.add("flex");
+        };
+
+        window.closeDetailsModal = function() {
+            const modal = document.getElementById("detailsModal");
+            modal.classList.add("hidden", "opacity-0", "pointer-events-none");
+            modal.classList.remove("flex");
+        };
+
+        function openConfirmation({ icon, iconClass, title, message, confirmText, confirmClass, onConfirm, onCancel }) {
+            const modal = document.getElementById("confirmationModal");
+            document.getElementById("modalHeader").innerHTML = `<i class="fa-solid ${icon} ${iconClass}"></i> ${title}`;
+            document.getElementById("modalBody").innerText = message;
+            const confirmBtn = document.getElementById("modalConfirmBtn");
+            confirmBtn.className = `px-4 py-2.5 rounded-lg text-sm font-semibold text-white transition-colors ${confirmClass}`;
+            confirmBtn.innerText = confirmText;
+            confirmBtn.onclick = async () => {
+                confirmBtn.disabled = true;
+                confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Processing';
+                try {
+                    await onConfirm();
+                    closeConfirmationModal(false);
+                } catch (error) {
+                    console.error(error);
+                    showToast("Action failed. Check Firebase permissions and try again.", true);
+                    confirmBtn.disabled = false;
+                    confirmBtn.innerText = confirmText;
+                }
+            };
+            pendingAction = { onCancel };
+            modal.classList.remove("hidden", "opacity-0", "pointer-events-none");
+            modal.classList.add("flex");
+        }
+
+        window.promptStatusChange = function(id, newStatus, currentStatus, selectElement = null) {
+            if (newStatus === currentStatus) return;
+            openConfirmation({
+                icon: "fa-arrows-rotate", iconClass: "text-brand-blue",
+                title: "Confirm Status Update",
+                message: `Are you sure you want to change report #${id.substring(0,6)} from “${currentStatus}” to “${newStatus}”?`,
+                confirmText: "Update Status", confirmClass: "bg-brand-blue hover:bg-brand-hover",
+                onConfirm: async () => {
+                    await updateDoc(doc(db, "reports", id), { status: newStatus, updatedAt: serverTimestamp() });
+                    showToast("Report status updated successfully.");
+                },
+                onCancel: () => { if (selectElement) selectElement.value = currentStatus; }
+            });
+        };
+
+        window.promptDeleteReport = function(id) {
+            openConfirmation({
+                icon: "fa-triangle-exclamation", iconClass: "text-red-500",
+                title: "Confirm Report Deletion",
+                message: `Are you sure you want to permanently delete report #${id.substring(0,6)}? This action cannot be undone.`,
+                confirmText: "Delete Report", confirmClass: "bg-red-600 hover:bg-red-700",
+                onConfirm: async () => {
+                    await deleteDoc(doc(db, "reports", id));
+                    showToast("Report deleted successfully.");
+                }
+            });
+        };
+
+        window.closeConfirmationModal = function(runCancel = true) {
+            const modal = document.getElementById("confirmationModal");
+            modal.classList.add("hidden", "opacity-0", "pointer-events-none");
+            modal.classList.remove("flex");
+            if (runCancel && pendingAction?.onCancel) pendingAction.onCancel();
+            pendingAction = null;
+        };
+
+        // ADMIN CRUD: EDIT MODAL CONTROLLERS
+        window.openEditModal = function(id) {
+            const report = allReports.find(r => r.id === id);
+            if (!report) return;
+
+            document.getElementById("editReportId").value = report.id;
+            document.getElementById("editTypeInput").value = report.hazardType || "Pothole";
+            document.getElementById("editLatitudeInput").value = report.latitude || 0;
+            document.getElementById("editLongitudeInput").value = report.longitude || 0;
+            document.getElementById("editDescriptionInput").value = report.description || "";
+            document.getElementById("editImageUrlInput").value = report.imageUrl || "";
+
+            const modal = document.getElementById("editHazardModal");
+            modal.classList.remove("hidden", "opacity-0", "pointer-events-none");
+            modal.classList.add("flex");
+        };
+
+        window.closeEditModal = function() {
+            const modal = document.getElementById("editHazardModal");
+            modal.classList.add("hidden", "opacity-0", "pointer-events-none");
+            modal.classList.remove("flex");
+            document.getElementById("editHazardForm").reset();
+        };
+
+        window.updateHazardRecord = function(event) {
+            event.preventDefault();
+            const id = document.getElementById("editReportId").value;
+            const payload = {
+                hazardType: document.getElementById("editTypeInput").value,
+                latitude: parseFloat(document.getElementById("editLatitudeInput").value),
+                longitude: parseFloat(document.getElementById("editLongitudeInput").value),
+                description: document.getElementById("editDescriptionInput").value.trim(),
+                imageUrl: document.getElementById("editImageUrlInput").value.trim(),
+                coordinates: `${parseFloat(document.getElementById("editLatitudeInput").value).toFixed(6)}, ${parseFloat(document.getElementById("editLongitudeInput").value).toFixed(6)}`,
+                updatedAt: serverTimestamp()
+            };
+
+            closeEditModal();
+            openConfirmation({
+                icon: "fa-pen-to-square",
+                iconClass: "text-brand-blue",
+                title: "Confirm Report Update",
+                message: `Are you sure you want to save the changes to report #${id.substring(0,6)}?`,
+                confirmText: "Save Changes",
+                confirmClass: "bg-brand-blue hover:bg-brand-hover",
+                onConfirm: async () => {
+                    await updateDoc(doc(db, "reports", id), payload);
+                    showToast("Report details updated successfully.");
+                }
+            });
+        };
+
+        window.applyCardFilter = function(filter) {
+            activeCardFilter = filter;
+            document.querySelectorAll('[data-card-filter]').forEach(card => {
+                const selected = card.dataset.cardFilter === filter;
+                card.classList.toggle('ring-2', selected);
+                card.classList.toggle('ring-brand-blue', selected);
+                card.classList.toggle('border-brand-blue', selected);
+            });
+            document.getElementById('statusFilter').value = '';
+            const labels = {
+                all: 'Showing all reports, including resolved history',
+                New: 'Showing new and unassigned reports',
+                'In Progress': 'Showing reports currently being handled',
+                Resolved: 'Showing resolved report history',
+                active: 'Showing active reports: New and In Progress'
+            };
+            document.getElementById('currentViewLabel').innerText = labels[filter] || labels.active;
+            filterReports();
+        };
+
+        window.filterReports = function() {
+            const keyword = document.getElementById("searchBar").value.toLowerCase().trim();
+            const selectType = document.getElementById("typeFilter").value;
+            const manualStatus = document.getElementById("statusFilter").value;
+            const selectDate = document.getElementById("dateFilter").value;
+
+            const filtered = allReports.filter(report => {
+                const status = report.status === "Under Investigation" ? "In Progress" : (report.status || 'New');
+                const searchable = [report.id, report.reportedBy, report.hazardType, report.description].join(' ').toLowerCase();
+                const matchesKeyword = searchable.includes(keyword);
+                const matchesType = !selectType || report.hazardType === selectType;
+
+                let matchesCard = true;
+                if (manualStatus) matchesCard = status === manualStatus;
+                else if (activeCardFilter === 'active') matchesCard = status !== 'Resolved';
+                else if (activeCardFilter !== 'all') matchesCard = status === activeCardFilter;
+
+                let matchesDate = true;
+                if (selectDate) {
+                    let formattedDocDate = "";
+                    if (report.submit && typeof report.submit.toDate === 'function') {
+                        const d = report.submit.toDate();
+                        formattedDocDate = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+                    } else if (report.date) {
+                        const parts = report.date.split('/');
+                        formattedDocDate = parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : report.date;
+                    }
+                    matchesDate = formattedDocDate === selectDate;
+                }
+                return matchesKeyword && matchesType && matchesCard && matchesDate;
+            });
+
+            renderTable(filtered);
+            updateMapMarkers(filtered);
+        };
+
+        applyCardFilter('active');
+    
+        const adminNoteField = document.getElementById("detAdminNote");
+        if (adminNoteField) {
+            adminNoteField.addEventListener("input", () => {
+                document.getElementById("adminNoteCount").innerText = `${adminNoteField.value.length}/500`;
+            });
+        }
+</script>
+</body>
+</html>
